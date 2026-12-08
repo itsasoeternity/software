@@ -48,8 +48,8 @@ class UsbCameraManager(private val ctx: Context, private val engine: Engine) {
                 addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
                 addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
             }
-            if (Build.VERSION.SDK_INT >= 33) ctx.registerReceiver(receiver, f, Context.RECEIVER_NOT_EXPORTED)
-            else ctx.registerReceiver(receiver, f)
+            // The flag is ignored before Android 13; system USB broadcasts still arrive.
+            ctx.registerReceiver(receiver, f, Context.RECEIVER_NOT_EXPORTED)
             registered = true
         }
         scan()
