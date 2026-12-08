@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:fitsSystemWindows="true">
+
+    <!-- Top bar -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="@color/card" android:gravity="center_vertical"
+        android:orientation="horizontal" android:paddingStart="14dp" android:paddingEnd="6dp"
+        android:paddingTop="8dp" android:paddingBottom="8dp" android:elevation="2dp">
+        <View android:id="@+id/dot" android:layout_width="10dp" android:layout_height="10dp"
+            android:background="@drawable/dot" />
+        <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:layout_marginStart="10dp" android:ellipsize="end"
+            android:maxLines="1" android:textColor="@color/ink" android:textSize="18sp" android:textStyle="bold" />
+        <Button android:id="@+id/settingsBtn" style="@style/PlainButton" android:text="⚙ Settings" />
+    </LinearLayout>
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="12dp">
+
+            <!-- Status -->
+            <LinearLayout style="@style/Card">
+                <TextView android:id="@+id/cameraStatus" style="@style/Body" android:textStyle="bold" />
+                <TextView android:id="@+id/netStatus" style="@style/Muted" android:layout_marginTop="4dp" />
+            </LinearLayout>
+
+            <!-- Latest photo -->
+            <LinearLayout style="@style/Card">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1" android:text="LATEST PHOTO" />
+                    <TextView android:id="@+id/count" style="@style/Label" />
+                </LinearLayout>
+                <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:background="#F3F6F9" android:minHeight="200dp">
+                    <ImageView android:id="@+id/preview" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:adjustViewBounds="true"
+                        android:maxHeight="420dp" android:scaleType="fitCenter" />
+                    <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="200dp"
+                        android:gravity="center" android:padding="20dp" android:textColor="@color/muted"
+                        android:text="Waiting for photos…\nTake a picture with the camera, or tap Add photos." />
+                    <TextView android:id="@+id/badge" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_margin="8dp" android:background="#AA000000" android:paddingStart="10dp"
+                        android:paddingEnd="10dp" android:paddingTop="4dp" android:paddingBottom="4dp"
+                        android:textColor="#FFFFFF" android:textSize="13sp" android:visibility="gone" />
+                </FrameLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:orientation="horizontal">
+                    <Button android:id="@+id/addBtn" style="@style/AccentButton" android:text="＋ Add photos" />
+                    <Button android:id="@+id/reBtn" style="@style/PlainButton" android:layout_marginStart="8dp" android:text="↻ Re-edit" />
+                    <Button android:id="@+id/delBtn" style="@style/PlainButton" android:layout_marginStart="8dp"
+                        android:text="Delete" android:textColor="#C2410C" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- QR -->
+            <LinearLayout style="@style/Card" android:gravity="center_horizontal">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:background="@drawable/btn_plain" android:orientation="horizontal" android:padding="3dp">
+                    <Button android:id="@+id/segPhoto" style="@style/SegButton" android:text="This photo" />
+                    <Button android:id="@+id/segEvent" style="@style/SegButton" android:text="Whole event" />
+                </LinearLayout>
+                <TextView android:id="@+id/qrLabel" style="@style/Label" android:layout_marginTop="10dp" android:gravity="center" />
+                <ImageView android:id="@+id/qr" android:layout_width="260dp" android:layout_height="260dp"
+                    android:background="#FFFFFF" android:contentDescription="QR code" />
+                <TextView android:id="@+id/url" style="@style/Muted" android:layout_marginTop="6dp"
+                    android:gravity="center" android:textIsSelectable="true" />
+                <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:orientation="horizontal">
+                    <Button android:id="@+id/shareBtn" style="@style/AccentButton" android:text="Send photo" />
+                    <Button android:id="@+id/waBtn" style="@style/WaButton" android:layout_marginStart="8dp" android:text="WhatsApp" />
+                    <Button android:id="@+id/copyBtn" style="@style/PlainButton" android:layout_marginStart="8dp" android:text="Copy link" />
+                </LinearLayout>
+                <CheckBox android:id="@+id/follow" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp" android:checked="true" android:text="Always show the newest photo"
+                    android:textColor="@color/muted" />
+            </LinearLayout>
+
+            <!-- Strip -->
+            <LinearLayout style="@style/Card">
+                <TextView style="@style/Label" android:text="THIS EVENT" />
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+                    <LinearLayout android:id="@+id/strip" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:orientation="horizontal" />
+                </HorizontalScrollView>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

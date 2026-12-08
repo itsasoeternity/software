@@ -21,7 +21,14 @@ needed on the guest's side.
   **upload from the phone**.
 - Originals are kept but never served to guests.
 
-## Run it
+## Two versions
+
+- **Android app** (`android/`): runs on the phone that sits on the camera, as in the reference video.
+  The camera is plugged into the phone, and the phone edits each photo, shows the QR code and serves
+  photos to guests over its own hotspot. See [Android app](#android-app) below.
+- **Computer version** (`src/`, `public/`): a Node.js server for a laptop or a Raspberry Pi.
+
+## Run it (computer version)
 
 You need Node.js 18 or newer.
 
@@ -82,3 +89,44 @@ ADMIN_PIN=4821 FTP_PASS=s3cret npm start
 - `public/photo.html`, `public/gallery.html`: the pages guests see
 
 Data is stored under `data/events/<event>/{originals,edited,thumbs}` with an index in `data/db.json`.
+
+## Android app
+
+The app does everything on the phone: it receives each photo, edits it, shows the QR code and runs
+the web server that guests' phones download from.
+
+### Getting photos into the phone
+
+| Method | How |
+|---|---|
+| **USB cable**, as in the video | Connect the camera with a USB-C OTG cable. The app opens on its own and asks for USB access. Camera USB mode: **Sony** "PC Remote" (Still Img. Save Dest: PC+Camera). **Canon EOS**: normal connection; the app switches the camera to remote mode. **Nikon, Fujifilm, Panasonic, Olympus and others**: PTP / MTP. |
+| **Camera Wi-Fi (FTP)** | Connect the camera to the phone's hotspot and set its FTP server to the address shown in Settings: port `2121`, passive mode, user and password from Settings. |
+| **The camera maker's app** | Turn on "Import new photos from the phone's gallery" and the maker's automatic transfer (Creators' App, Camera Connect, SnapBridge, XApp). |
+| **By hand** | Tap **Add photos**. |
+
+### Getting photos to guests
+
+1. Turn on the phone's **Wi-Fi hotspot** (or connect to the venue Wi-Fi).
+2. Guests join that Wi-Fi and scan the QR code. The photo page lets them download the photo or send it on WhatsApp.
+3. You can also tap **Send photo** to send the edited JPEG straight from the phone with WhatsApp,
+   Telegram, Bluetooth, Nearby Share and so on.
+
+Edited photos are also saved to the phone's gallery under `Pictures/InstantShare/<event>`.
+The app keeps working with the screen off; a notification shows while it runs.
+
+### Build the APK
+
+- **Android Studio**: open the `android/` folder and press Run.
+- **Command line** (Android SDK installed): `cd android && ./gradlew assembleRelease`. The APK is
+  written to `android/app/build/outputs/apk/release/`.
+- **GitHub**: Actions → "Build Android APK" → Run workflow, then download the APK from the run's artifacts.
+
+The release APK is signed with the debug key so it installs directly. Use your own key before
+publishing it on the Play Store.
+
+### Notes
+
+- The USB camera support uses PTP and has not yet been tested on real cameras. If your camera isn't
+  detected, use FTP or gallery import, and report the model.
+- Shoot JPEG or RAW+JPEG. RAW files are skipped.
+- Phones without USB host (OTG) support cannot use the cable method.
