@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d9822b">
+<title>Instant Photo Share · Dashboard</title>
+<style>
+  :root { --bg:#eef5fb; --card:#fff; --ink:#18212b; --muted:#66727f; --line:#dde5ee; --accent:#e8892c; --ok:#1f9d55; --err:#c2410c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:10px 14px; display:flex; align-items:center; gap:10px; }
+  header h1 { font-size:1.05rem; margin:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dot { width:10px; height:10px; border-radius:50%; background:#aaa; flex:none; }
+  .dot.on { background:var(--ok); box-shadow:0 0 0 3px #1f9d5533; }
+  nav { display:flex; gap:4px; }
+  nav button { border:0; background:none; padding:8px 10px; border-radius:8px; font-weight:600; color:var(--muted); cursor:pointer; }
+  nav button.active { background:var(--bg); color:var(--ink); }
+  main { max-width:1100px; margin:0 auto; padding:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
+  .label { font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:0 0 8px; display:flex; justify-content:space-between; gap:8px; }
+  .live { display:grid; gap:14px; grid-template-columns:1fr; }
+  @media (min-width:860px) { .live { grid-template-columns:1.4fr 1fr; } }
+  .preview { position:relative; background:#f3f6f9; border-radius:10px; min-height:220px; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .preview img { max-width:100%; max-height:62vh; display:block; }
+  .preview .empty { color:var(--muted); text-align:center; padding:30px; line-height:1.5; }
+  .badge { position:absolute; top:10px; left:10px; background:#000a; color:#fff; padding:5px 10px; border-radius:20px; font-size:.82rem; }
+  .bar { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .btn { border:0; border-radius:10px; padding:12px 14px; font-weight:600; font-size:.95rem; cursor:pointer; background:var(--bg); color:var(--ink); text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .btn.primary { background:var(--accent); color:#fff; }
+  .btn.wa { background:#25d366; color:#fff; }
+  .btn.danger { color:var(--err); }
+  .btn.full { width:100%; }
+  .qrbox { text-align:center; }
+  .qrbox img { width:100%; max-width:320px; aspect-ratio:1; background:#fff; border-radius:10px; }
+  .qrbox .url { font-size:.8rem; color:var(--muted); word-break:break-all; margin:6px 0 10px; }
+  .seg { display:flex; background:var(--bg); border-radius:10px; padding:3px; margin-bottom:10px; }
+  .seg button { flex:1; border:0; background:none; padding:8px; border-radius:8px; font-weight:600; color:var(--muted); cursor:pointer; }
+  .seg button.active { background:#fff; color:var(--ink); box-shadow:0 1px 3px #0001; }
+  .strip { display:grid; grid-auto-flow:column; grid-auto-columns:96px; gap:8px; overflow-x:auto; padding-bottom:4px; }
+  .strip img { width:96px; height:96px; object-fit:cover; border-radius:8px; cursor:pointer; border:3px solid transparent; display:block; }
+  .strip img.sel { border-color:var(--accent); }
+  .presets { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:8px; }
+  .presets button { border:2px solid var(--line); background:#fff; border-radius:10px; padding:12px 8px; font-weight:600; cursor:pointer; }
+  .presets button.active { border-color:var(--accent); background:#fff6ec; }
+  .slider { display:grid; grid-template-columns:110px 1fr 48px; align-items:center; gap:10px; margin:10px 0; }
+  .slider span:last-child { text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  input[type=text], input[type=url], input[type=number] { width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:10px; font-size:1rem; }
+  .field { margin-bottom:12px; }
+  .field label { display:block; font-weight:600; margin-bottom:6px; font-size:.92rem; }
+  .help { color:var(--muted); font-size:.85rem; line-height:1.45; }
+  .help code { background:var(--bg); padding:1px 5px; border-radius:4px; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#18212bee; color:#fff; padding:10px 16px; border-radius:10px; font-size:.92rem; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; }
+  .toast.show { opacity:1; }
+  [hidden] { display:none !important; }
+  .before-after { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .before-after img { width:100%; border-radius:8px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="dot" id="conn" title="Live connection"></span>
+  <h1 id="title">Instant Photo Share</h1>
+  <nav>
+    <button data-tab="live" class="active">Live</button>
+    <button data-tab="style">Edit style</button>
+    <button data-tab="setup">Setup</button>
+  </nav>
+</header>
+
+<main>
+  <!-- LIVE -->
+  <section id="tab-live">
+    <div class="live">
+      <div class="card">
+        <p class="label"><span>Latest photo</span><span id="count"></span></p>
+        <div class="preview" id="preview">
+          <div class="empty" id="emptyMsg">Waiting for photos…<br>Shoot with the camera, or tap <b>Add photos</b> below.</div>
+          <img id="previewImg" hidden alt="">
+          <span class="badge" id="badge" hidden></span>
+        </div>
+        <div class="bar">
+          <label class="btn primary">＋ Add photos<input type="file" id="fileInput" accept="image/*" multiple hidden></label>
+          <button class="btn" id="reBtn" hidden>↻ Re-edit with current style</button>
+          <button class="btn danger" id="delBtn" hidden>🗑 Delete</button>
+        </div>
+      </div>
+
+      <div class="card qrbox">
+        <div class="seg">
+          <button data-qr="photo" class="active">This photo</button>
+          <button data-qr="event">Whole event</button>
+        </div>
+        <p class="label" style="justify-content:center"><span id="qrLabel">Scan to get this photo</span></p>
+        <img id="qrImg" alt="QR code" hidden>
+        <div class="url" id="qrUrl"></div>
+        <div class="bar" style="justify-content:center">
+          <a class="btn wa" id="waBtn" target="_blank" rel="noopener">WhatsApp</a>
+          <button class="btn" id="copyBtn">Copy link</button>
+          <button class="btn" id="shareBtn" hidden>Share…</button>
+        </div>
+        <label class="row help" style="justify-content:center;margin-top:10px"><input type="checkbox" id="followLatest" checked> Always show the newest photo</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="label"><span>This event</span><a href="#" id="galleryLink" target="_blank">Open guest gallery ↗</a></p>
+      <div class="strip" id="strip"></div>
+    </div>
+  </section>
+
+  <!-- STYLE -->
+  <section id="tab-style" hidden>
+    <div class="card">
+      <p class="label"><span>Auto-edit preset</span></p>
+      <div class="presets" id="presets"></div>
+      <p class="help">Every new photo gets this edit automatically. Pick one, then fine-tune below.</p>
+    </div>
+    <div class="card">
+      <p class="label"><span>Fine-tune</span><button class="btn" id="resetSliders" style="padding:6px 10px">Reset</button></p>
+      <div id="sliders"></div>
+    </div>
+    <div class="card">
+      <p class="label"><span>Branding</span></p>
+      <div class="field">
+        <label for="watermark">Watermark text (bottom-right)</label>
+        <input type="text" id="watermark" placeholder="e.g. Rina & Adi · 07.12.2026">
+      </div>
+      <div class="field">
+        <label>Logo (top-left, PNG with transparency works best)</label>
+        <div class="row">
+          <img id="logoPreview" style="height:44px;border-radius:6px;background:#f3f6f9" hidden alt="">
+          <label class="btn">Upload logo<input type="file" id="logoInput" accept="image/*" hidden></label>
+          <label class="row"><input type="checkbox" id="useLogo"> Use logo</label>
+        </div>
+      </div>
+      <button class="btn primary" id="reLatest">Apply to latest photo now</button>
+    </div>
+  </section>
+
+  <!-- SETUP -->
+  <section id="tab-setup" hidden>
+    <div class="card">
+      <p class="label"><span>Event</span></p>
+      <div class="field">
+        <label for="eventName">Event name</label>
+        <input type="text" id="eventName">
+        <p class="help">Changing the name starts a new event (new gallery). Old events stay saved.</p>
+      </div>
+      <div class="field">
+        <label for="publicUrl">Guest link address</label>
+        <input type="url" id="publicUrl" placeholder="Leave empty to use this device's Wi-Fi address">
+        <p class="help">Now using <b id="baseUrlNow"></b>. Guests must be on the same Wi-Fi, <i>or</i> paste a public HTTPS address here (e.g. from a Cloudflare tunnel, see README) so they can open photos from mobile data.</p>
+      </div>
+      <div class="row">
+        <div class="field" style="flex:1"><label for="maxSize">Photo size (long edge px)</label><input type="number" id="maxSize" min="800" max="6000" step="100"></div>
+        <div class="field" style="flex:1"><label for="quality">JPEG quality</label><input type="number" id="quality" min="50" max="100"></div>
+      </div>
+      <button class="btn primary" id="saveSetup">Save</button>
+    </div>
+    <div class="card">
+      <p class="label"><span>Connect the camera</span></p>
+      <div class="help" id="ingestHelp"></div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+let state = null, selectedId = null, qrMode = 'photo';
+
+const SLIDERS = [
+  ['brightness', 'Brightness', 0.5, 1.6, 0.01],
+  ['contrast', 'Contrast', 0.6, 1.6, 0.01],
+  ['saturation', 'Saturation', 0, 2, 0.01],
+  ['warmth', 'Warmth', -40, 40, 1],
+  ['sharpen', 'Sharpen', 0, 2, 0.1],
+  ['vignette', 'Vignette', 0, 1, 0.05],
+];
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, { headers: opts.body && !(opts.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}, ...opts });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
+  return res.json();
+}
+let lastLocalSave = 0;
+const saveSettings = (patch) => (lastLocalSave = Date.now(), api('/api/settings', { method: 'POST', body: JSON.stringify(patch) }));
+
+async function load() {
+  state = await api('/api/state');
+  if (!selectedId || !state.photos.find((p) => p.id === selectedId)) selectedId = state.photos[0]?.id || null;
+  render();
+}
+
+function selected() { return state.photos.find((p) => p.id === selectedId); }
+
+function render() {
+  const s = state.settings;
+  $('#title').textContent = s.eventName;
+  document.title = s.eventName + ' · Instant Photo Share';
+  $('#count').textContent = state.photos.length ? state.photos.length + ' photos' : '';
+  $('#galleryLink').href = state.event.galleryUrl;
+
+  const p = selected();
+  $('#previewImg').hidden = !p; $('#emptyMsg').hidden = !!p;
+  $('#reBtn').hidden = $('#delBtn').hidden = !p;
+  if (p) $('#previewImg').src = p.url;
+
+  $('#strip').innerHTML = state.photos.map((ph) => `<img src="${ph.thumb}" data-id="${ph.id}" class="${ph.id === selectedId ? 'sel' : ''}" alt="">`).join('');
+  renderQr();
+
+  // style tab
+  $('#presets').innerHTML = Object.entries(state.presets)
+    .map(([k, v]) => `<button data-preset="${k}" class="${k === s.preset ? 'active' : ''}">${v.label}</button>`).join('');
+  $('#sliders').innerHTML = SLIDERS.map(([k, label, min, max, step]) =>
+    `<div class="slider"><span>${label}</span><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${state.edit[k]}"><span id="v-${k}">${state.edit[k]}</span></div>`).join('') +
+    `<label class="row"><input type="checkbox" id="grayscale" ${state.edit.grayscale ? 'checked' : ''}> Black & white</label>`;
+  $('#watermark').value = s.watermarkText || '';
+  $('#useLogo').checked = !!s.useLogo;
+  $('#logoPreview').hidden = !state.hasLogo;
+  if (state.hasLogo) $('#logoPreview').src = '/api/logo.png?' + Date.now();
+
+  // setup tab
+  $('#eventName').value = s.eventName;
+  $('#publicUrl').value = s.publicUrl || '';
+  $('#baseUrlNow').textContent = state.baseUrl;
+  $('#maxSize').value = s.maxSize; $('#quality').value = s.quality;
+  const f = state.ingest.ftp;
+  $('#ingestHelp').innerHTML = `
+    <p><b>Option 1 – Camera Wi-Fi / FTP transfer</b> (Sony, Canon, Nikon, Fujifilm with FTP): set the camera's FTP server to<br>
+      host <code>${f ? f.host : '—'}</code> · port <code>${f ? f.port : '—'}</code> · user <code>${f ? f.user : '—'}</code> · password as set in <code>FTP_PASS</code> · passive mode ON.<br>
+      Every shot is sent, edited and gets a QR code in a few seconds.</p>
+    <p><b>Option 2 – Hot folder</b>: anything saved into <code>${state.ingest.hotfolder}</code> is edited automatically. Use it with a USB tether tool
+      (e.g. <code>gphoto2 --capture-tethered</code>, Lightroom/Capture One/Imaging Edge auto-import) or a card reader.</p>
+    <p><b>Option 3 – Phone</b>: tap <b>Add photos</b> on the Live tab and pick photos from the gallery (for example after the camera's own app copies them to the phone).</p>
+    <p>Tip: shoot RAW+JPEG – the JPEG is used for instant sharing.</p>`;
+}
+
+function renderQr() {
+  const p = selected();
+  let url = null, qr = null;
+  if (qrMode === 'event') { url = state.event.galleryUrl; qr = '/qr/e/' + state.event.slug + '.png'; $('#qrLabel').textContent = 'Scan to see all event photos'; }
+  else if (p) { url = p.shareUrl; qr = '/qr/p/' + p.id + '.png?v=' + (p.version || 1); $('#qrLabel').textContent = 'Scan to get this photo'; }
+  else { $('#qrLabel').textContent = 'QR code appears with the first photo'; }
+  $('#qrImg').hidden = !qr; if (qr && $('#qrImg').getAttribute('src') !== qr) $('#qrImg').src = qr;
+  $('#qrUrl').textContent = url || '';
+  $('#waBtn').href = url ? 'https://wa.me/?text=' + encodeURIComponent('Your photo from ' + state.settings.eventName + ': ' + url) : '#';
+  $('#shareBtn').hidden = !(navigator.share && url);
+}
+
+// ---------- live updates
+function connect() {
+  const es = new EventSource('/api/stream');
+  es.onopen = () => $('#conn').classList.add('on');
+  es.onerror = () => $('#conn').classList.remove('on');
+  es.addEventListener('processing', (e) => { const d = JSON.parse(e.data); showBadge('Editing ' + d.name + '…'); });
+  es.addEventListener('failed', (e) => { const d = JSON.parse(e.data); showBadge(''); toast('Could not edit ' + d.name + ': ' + d.error); });
+  es.addEventListener('photo', (e) => {
+    const p = JSON.parse(e.data);
+    if (p.event !== state.event.slug) return;
+    state.photos.unshift(p);
+    if ($('#followLatest').checked || !selectedId) selectedId = p.id;
+    showBadge(''); render(); toast('New photo ready ✓');
+  });
+  es.addEventListener('photo-updated', (e) => {
+    const p = JSON.parse(e.data); const i = state.photos.findIndex((x) => x.id === p.id);
+    if (i >= 0) state.photos[i] = p; showBadge(''); render();
+  });
+  es.addEventListener('photo-deleted', (e) => { const { id } = JSON.parse(e.data); state.photos = state.photos.filter((x) => x.id !== id); if (selectedId === id) selectedId = state.photos[0]?.id || null; render(); });
+  es.addEventListener('settings', () => { if (Date.now() - lastLocalSave > 1500) load(); });
+}
+function showBadge(text) { $('#badge').hidden = !text; $('#badge').textContent = text; }
+
+// ---------- events
+$$('nav button').forEach((b) => b.onclick = () => {
+  $$('nav button').forEach((x) => x.classList.toggle('active', x === b));
+  $$('main > section').forEach((s) => s.hidden = s.id !== 'tab-' + b.dataset.tab);
+});
+$$('.seg button').forEach((b) => b.onclick = () => { qrMode = b.dataset.qr; $$('.seg button').forEach((x) => x.classList.toggle('active', x === b)); renderQr(); });
+$('#strip').onclick = (e) => { const id = e.target.dataset?.id; if (id) { selectedId = id; $('#followLatest').checked = false; qrMode = 'photo'; $$('.seg button').forEach((x) => x.classList.toggle('active', x.dataset.qr === 'photo')); render(); } };
+
+$('#fileInput').onchange = async (e) => {
+  const files = [...e.target.files]; if (!files.length) return;
+  const fd = new FormData(); files.forEach((f) => fd.append('photos', f));
+  showBadge('Uploading ' + files.length + '…');
+  try { await api('/api/upload', { method: 'POST', body: fd }); } catch (err) { toast(err.message); showBadge(''); }
+  e.target.value = '';
+};
+$('#reBtn').onclick = () => selectedId && api(`/api/photos/${selectedId}/reprocess`, { method: 'POST' });
+$('#reLatest').onclick = () => { if (!selectedId) return toast('No photo yet'); api(`/api/photos/${selectedId}/reprocess`, { method: 'POST' }); toast('Re-editing…'); };
+$('#delBtn').onclick = () => { if (selectedId && confirm('Delete this photo? Its QR link will stop working.')) api('/api/photos/' + selectedId, { method: 'DELETE' }); };
+$('#copyBtn').onclick = async () => { const u = $('#qrUrl').textContent; if (!u) return; try { await navigator.clipboard.writeText(u); toast('Link copied'); } catch { prompt('Copy this link', u); } };
+$('#shareBtn').onclick = () => navigator.share({ title: state.settings.eventName, url: $('#qrUrl').textContent }).catch(() => {});
+
+$('#presets').onclick = async (e) => { const k = e.target.dataset?.preset; if (!k) return; await saveSettings({ preset: k }); await load(); toast('New photos will use “' + state.presets[k].label + '”'); };
+let sliderTimer;
+$('#sliders').oninput = (e) => {
+  const k = e.target.dataset?.k; if (!k) return;
+  $('#v-' + k).textContent = e.target.value;
+  clearTimeout(sliderTimer);
+  sliderTimer = setTimeout(saveCustom, 400);
+};
+$('#sliders').onchange = (e) => { if (e.target.id === 'grayscale') saveCustom(); };
+async function saveCustom() {
+  const custom = {};
+  $$('#sliders input[type=range]').forEach((i) => custom[i.dataset.k] = Number(i.value));
+  custom.grayscale = $('#grayscale').checked;
+  await saveSettings({ custom }); state.edit = custom;
+}
+$('#resetSliders').onclick = async () => { await saveSettings({ custom: null }); load(); };
+$('#watermark').onchange = (e) => saveSettings({ watermarkText: e.target.value.trim() }).then(() => toast('Watermark saved'));
+$('#useLogo').onchange = (e) => saveSettings({ useLogo: e.target.checked });
+$('#logoInput').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append('logo', f);
+  try { await api('/api/logo', { method: 'POST', body: fd }); toast('Logo saved'); load(); } catch (err) { toast(err.message); }
+};
+$('#saveSetup').onclick = async () => {
+  await saveSettings({ eventName: $('#eventName').value, publicUrl: $('#publicUrl').value.trim(), maxSize: $('#maxSize').value, quality: $('#quality').value });
+  selectedId = null; await load(); toast('Saved');
+};
+
+load().then(connect).catch((e) => toast(e.message));
+</script>
+</body>
+</html>

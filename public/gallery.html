@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{EVENT}} · Photos</title>
+<style>
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:#faf7f2; color:#1d1b18; }
+  header { padding:22px 16px 8px; text-align:center; }
+  h1 { font:italic 600 1.6rem Georgia,serif; margin:0; }
+  p.sub { color:#6f685f; margin:6px 0 0; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px; padding:14px; max-width:1100px; margin:0 auto; }
+  .grid img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; display:block; }
+  .empty { grid-column:1/-1; text-align:center; color:#6f685f; }
+</style>
+</head>
+<body>
+  <header><h1>{{EVENT}}</h1><p class="sub">Tap a photo to download or share it</p></header>
+  <div class="grid">{{ITEMS}}</div>
+  <script>setTimeout(() => location.reload(), 30000);</script>
+</body>
+</html>

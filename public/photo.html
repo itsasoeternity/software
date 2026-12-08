@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your photo · {{EVENT}}</title>
+<meta property="og:title" content="Your photo from {{EVENT}}">
+<meta property="og:image" content="{{IMG}}">
+<style>
+  :root { --bg:#faf7f2; --ink:#1d1b18; --muted:#6f685f; --accent:#d9822b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:640px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font:italic 600 1.5rem Georgia,serif; margin:4px 0 2px; text-align:center; }
+  .sub { text-align:center; color:var(--muted); margin:0 0 16px; font-size:.95rem; }
+  img.photo { width:100%; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.15); display:block; background:#eee; }
+  .actions { display:grid; gap:10px; margin-top:18px; }
+  .btn { display:flex; align-items:center; justify-content:center; gap:8px; padding:15px; border-radius:12px; font-size:1.05rem; font-weight:600; text-decoration:none; border:0; cursor:pointer; }
+  .primary { background:var(--accent); color:#fff; }
+  .wa { background:#25d366; color:#fff; }
+  .ghost { background:#fff; color:var(--ink); border:1px solid #e3ddd3; }
+  .hint { color:var(--muted); font-size:.85rem; text-align:center; margin-top:14px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>{{EVENT}}</h1>
+  <p class="sub">Your photo is ready ✨</p>
+  <img class="photo" src="{{IMG}}" alt="Your photo">
+  <div class="actions">
+    <a class="btn primary" href="{{DOWNLOAD}}" download="{{FILENAME}}">⬇ Download photo</a>
+    <button class="btn primary" id="shareFile" hidden>📤 Share photo</button>
+    <a class="btn wa" id="wa" href="#">Send on WhatsApp</a>
+    <a class="btn ghost" href="{{GALLERY}}">See all event photos</a>
+  </div>
+  <p class="hint">On iPhone you can also press and hold the photo and choose “Save to Photos”.</p>
+</main>
+<script>
+  const shareUrl = "{{SHARE_URL}}";
+  document.getElementById('wa').href = 'https://wa.me/?text=' + encodeURIComponent('My photo from {{EVENT}}: ' + shareUrl);
+  // Native share sheet with the actual image file (needs HTTPS on most phones).
+  const btn = document.getElementById('shareFile');
+  if (navigator.canShare && window.isSecureContext) {
+    btn.hidden = false;
+    btn.onclick = async () => {
+      try {
+        const blob = await (await fetch("{{DOWNLOAD}}")).blob();
+        const file = new File([blob], "{{FILENAME}}", { type: 'image/jpeg' });
+        if (navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: '{{EVENT}}' });
+        else await navigator.share({ url: shareUrl, title: '{{EVENT}}' });
+      } catch (e) { /* user cancelled */ }
+    };
+  }
+</script>
+</body>
+</html>
